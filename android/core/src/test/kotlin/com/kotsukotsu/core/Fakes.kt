@@ -58,6 +58,9 @@ class MemoryPrefs : GamePrefs {
     override var notifyCounter = 0
     override var lastNotifyMessageId: String? = null
     override var notifyPermissionAsked = false
+    override var appearance: com.kotsukotsu.core.appearance.Appearance? = null
+    override var drawingSha: String? = null
+    override var lastPraiseId: String? = null
 }
 
 /** サーバの振る舞い（冪等性・401・503・通信不可）を真似るフェイク。 */
@@ -90,6 +93,14 @@ class FakeServer(var nowMillis: () -> Long) : GameApiPort {
     override suspend fun summary(): ApiResult<Summary> = gate { ApiResult.Ok(currentSummary(), 200) }
     var notify = com.kotsukotsu.core.notify.NotifySettings(weekdayTimes = listOf("07:15"), pointMessageEvery = 3)
     override suspend fun notificationSettings() = gate { ApiResult.Ok(notify, 200) }
+    var look = com.kotsukotsu.core.appearance.Appearance()
+    var drawingBytes: ByteArray? = null
+    var drawingRequests = 0
+    override suspend fun appearance() = gate { ApiResult.Ok(look, 200) }
+    override suspend fun drawing(): ApiResult<ByteArray> = gate {
+        drawingRequests++
+        drawingBytes?.let { ApiResult.Ok(it, 200) } ?: ApiResult.HttpError(404, "NOT_FOUND", null)
+    }
     override suspend fun postPlay(req: PlaySessionRequest) = gate {
         if (req.playId in rejectPlayIds) return@gate ApiResult.HttpError(400, "INVALID_REQUEST", "bad")
         received += req

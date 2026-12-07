@@ -19,6 +19,9 @@ import com.kotsukotsu.core.sync.SyncManager
 import com.kotsukotsu.core.sync.SyncOutcome
 import com.kotsukotsu.core.sync.tokyoDate
 import com.kotsukotsu.core.notify.ReminderPlanner
+import com.kotsukotsu.core.appearance.Appearance
+import com.kotsukotsu.core.appearance.PraiseContext
+import com.kotsukotsu.core.appearance.PraisePicker
 import kotlinx.serialization.builtins.ListSerializer
 import java.time.Instant
 import java.time.LocalDate
@@ -95,12 +98,43 @@ class GameRepository(
         }
         // おしらせ通知の設定（取れなければ前回の値のまま、docs/06 1.7）
         (client.notificationSettings() as? ApiResult.Ok)?.let { prefs.notifySettings = it.value }
+        // 見た目と褒め言葉（取れなければ前回の値のまま、docs/06 1.8・1.9）
+        (client.appearance() as? ApiResult.Ok)?.let { syncAppearance(client, it.value) }
         onSynced?.invoke()
         return SyncOutcome.DONE
     }
 
     /** 同期が終わったとき（通知の予約し直しに使う）。 */
     var onSynced: (() -> Unit)? = null
+
+    /**
+     * 本人の絵を受け取ったとき：縮小・背景の透明化をして端末に保存する（ゲーム側で設定。Android の画像処理を使うため）。
+     * 保存できたら true。
+     */
+    var onDrawing: ((ByteArray) -> Boolean)? = null
+
+    /** 絵は、使う設定で、端末にある絵と違うときだけ取りに行く。取れなければ前回の絵のまま。 */
+    private suspend fun syncAppearance(client: GameApiPort, a: Appearance) {
+        prefs.appearance = a
+        val sha = a.drawingSha256 ?: return
+        if (a.buddy != Appearance.BUDDY_DRAWING || sha == prefs.drawingSha) return
+        val save = onDrawing ?: return
+        val bytes = (client.drawing() as? ApiResult.Ok)?.value ?: return
+        if (runCatching { save(bytes) }.getOrDefault(false)) prefs.drawingSha = sha
+    }
+
+    /** 見た目（同期した最後の値。なければ今までの見た目）。 */
+    val appearance: Appearance get() = prefs.appearance ?: Appearance()
+
+    /** 相棒の絵（本人の絵）が端末にあるか。 */
+    val hasDrawing: Boolean get() = prefs.drawingSha != null
+
+    /** 「おわる」のあとの褒め言葉（docs/06 1.9）。前回と同じ文は避ける。 */
+    fun praise(ctx: PraiseContext, random: Random = Random.Default): String {
+        val msg = PraisePicker.pick(appearance.praise, ctx, prefs.lastPraiseId, random)
+        prefs.lastPraiseId = msg.messageId
+        return PraisePicker.render(msg.text, ctx)
+    }
 
     /** 次の通知時刻（端末時刻 millis）。通知しない設定なら null。 */
     fun nextReminderAt(now: Long): Long? =

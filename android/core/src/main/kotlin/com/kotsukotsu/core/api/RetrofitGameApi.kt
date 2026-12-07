@@ -21,6 +21,8 @@ internal interface GameApiService {
     @GET("api/v1/players/me/summary") suspend fun summary(): Response<Summary>
     @POST("api/v1/play-sessions") suspend fun postPlay(@Body body: PlaySessionRequest): Response<PlaySessionResponse>
     @GET("api/v1/notification-settings") suspend fun notificationSettings(): Response<com.kotsukotsu.core.notify.NotifySettings>
+    @GET("api/v1/players/me/appearance") suspend fun appearance(): Response<com.kotsukotsu.core.appearance.Appearance>
+    @GET("api/v1/players/me/drawing") suspend fun drawing(): Response<okhttp3.ResponseBody>
 }
 
 val ApiJson = Json { ignoreUnknownKeys = true; explicitNulls = true; encodeDefaults = true }
@@ -84,4 +86,14 @@ class RetrofitGameApi(
     override suspend fun summary() = call { service.summary() }
     override suspend fun postPlay(req: PlaySessionRequest) = call { service.postPlay(req) }
     override suspend fun notificationSettings() = call { service.notificationSettings() }
+    override suspend fun appearance() = call { service.appearance() }
+    override suspend fun drawing(): ApiResult<ByteArray> = when (val r = call { service.drawing() }) {
+        is ApiResult.Ok -> try {
+            ApiResult.Ok(r.value.use { it.bytes() }, r.status)
+        } catch (e: IOException) {
+            ApiResult.NetworkError(e)
+        }
+        is ApiResult.HttpError -> r
+        is ApiResult.NetworkError -> r
+    }
 }

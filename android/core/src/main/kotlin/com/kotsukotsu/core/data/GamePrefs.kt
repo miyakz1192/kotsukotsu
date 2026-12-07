@@ -31,6 +31,11 @@ interface GamePrefs {
     var lastNotifyMessageId: String?
     /** 通知の許可を一度尋ねたか */
     var notifyPermissionAsked: Boolean
+    /** 見た目（テーマ・相棒）と褒め言葉（サーバから受け取った最後の値、docs/06 1.8・1.9） */
+    var appearance: com.kotsukotsu.core.appearance.Appearance?
+    /** 端末に保存してある本人の絵の SHA-256（サーバの値と違えば取り直す） */
+    var drawingSha: String?
+    var lastPraiseId: String?
 
     /** 登録解除（401）時：トークンだけ消す。未送信キューと「誰の端末か」は残す */
     fun clearRegistration() {
@@ -66,4 +71,9 @@ class SharedGamePrefs(context: Context) : GamePrefs {
     override var notifyCounter: Int get() = p.getInt("notify_counter", 0); set(v) = p.edit().putInt("notify_counter", v).apply()
     override var lastNotifyMessageId: String? get() = str("last_notify_message"); set(v) = put("last_notify_message", v)
     override var notifyPermissionAsked: Boolean get() = p.getBoolean("notify_asked", false); set(v) = p.edit().putBoolean("notify_asked", v).apply()
+    override var appearance: com.kotsukotsu.core.appearance.Appearance?
+        get() = str("appearance")?.let { runCatching { ApiJson.decodeFromString(com.kotsukotsu.core.appearance.Appearance.serializer(), it) }.getOrNull() }
+        set(v) = put("appearance", v?.let { ApiJson.encodeToString(com.kotsukotsu.core.appearance.Appearance.serializer(), it) })
+    override var drawingSha: String? get() = str("drawing_sha"); set(v) = put("drawing_sha", v)
+    override var lastPraiseId: String? get() = str("last_praise"); set(v) = put("last_praise", v)
 }

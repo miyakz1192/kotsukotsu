@@ -15,4 +15,8 @@ interface GameApiPort {
     suspend fun summary(): ApiResult<Summary>
     suspend fun postPlay(req: PlaySessionRequest): ApiResult<PlaySessionResponse>
     suspend fun notificationSettings(): ApiResult<com.kotsukotsu.core.notify.NotifySettings>
+    /** 見た目（テーマ・相棒）と褒め言葉（docs/06 1.8・1.9） */
+    suspend fun appearance(): ApiResult<com.kotsukotsu.core.appearance.Appearance>
+    /** 本人が描いた相棒の絵（アップロードされたままの PNG／JPEG） */
+    suspend fun drawing(): ApiResult<ByteArray>
 }

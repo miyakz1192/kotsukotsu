@@ -32,6 +32,8 @@ class ServerE2ETest {
         override suspend fun summary() = if (offline) off() else real.summary()
         override suspend fun postPlay(req: PlaySessionRequest) = if (offline) off() else real.postPlay(req)
         override suspend fun notificationSettings() = if (offline) off() else real.notificationSettings()
+        override suspend fun appearance() = if (offline) off() else real.appearance()
+        override suspend fun drawing() = if (offline) off() else real.drawing()
     }
 
     @Test
@@ -71,6 +73,9 @@ class ServerE2ETest {
         val notify = prefs.notifySettings!!
         assertTrue(notify.messages.isNotEmpty() && notify.weekdayTimes.isNotEmpty())
         assertTrue(repo.nextReminderAt(System.currentTimeMillis()) != null)
+        // 見た目と褒め言葉も受け取れている（docs/06 1.8・1.9）
+        val look = prefs.appearance!!
+        assertTrue(look.theme.isNotBlank() && look.praise.isNotEmpty())
         val server = prefs.summary!!
         assertEquals(local.todayQuestions, server.today.questions)
         assertEquals(local.balance, server.balance)            // ローカル計算とサーバ確定値が一致
