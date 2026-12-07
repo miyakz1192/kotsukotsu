@@ -9,6 +9,10 @@ import com.kotsukotsu.core.GameRepository
 import com.kotsukotsu.core.api.ApiResult
 import com.kotsukotsu.core.api.Child
 import com.kotsukotsu.core.api.normalizeBaseUrl
+import com.kotsukotsu.core.appearance.Appearance
+import com.kotsukotsu.core.appearance.PraiseContext
+import com.kotsukotsu.kuku.ui.BuddyKind
+import com.kotsukotsu.kuku.ui.BuddyLook
 import com.kotsukotsu.core.notify.Reminders
 import com.kotsukotsu.core.points.Modes
 import com.kotsukotsu.core.points.SelfBestAward
@@ -65,8 +69,13 @@ sealed interface Screen {
     /** おさいふ（いまの ポイント）。モード選択から開く（docs/06 1.3.2）。 */
     /** notifyOff：おしらせ通知が許可されていない（docs/06 1.7） */
     data class Wallet(val view: LocalView, val notifyOff: Boolean = false) : Screen
-    data class SessionResult(val studyPoints: Int, val streakBonus: Int, val streakDays: Int, val selfBestBonus: Int, val view: LocalView) : Screen
+    /** praise：相棒（いなければ文だけ）が言う褒め言葉（docs/06 1.9） */
+    data class SessionResult(val studyPoints: Int, val streakBonus: Int, val streakDays: Int, val selfBestBonus: Int, val view: LocalView,
+                             val praise: String = "") : Screen
 }
+
+/** 九九の見た目（docs/06 1.8）。fancy：ゆるふわテーマ。buddy：相棒（ゆるふわで、相棒を選んでいるときだけ）。 */
+data class Look(val fancy: Boolean = false, val buddy: BuddyLook? = null)
 
 /** モード結果で出す演出（docs/06 1.4）。自己ベストは ModeResult.selfBest で別に出す。 */
 enum class Banner(val text: String) {
@@ -85,7 +94,8 @@ enum class Banner(val text: String) {
 }
 
 /** 1回の起動〜「おわる」までに遊んだモードの合計（プレイ結果画面用）。 */
-private data class SessionTotals(var study: Int = 0, var streak: Int = 0, var streakDays: Int = 0, var selfBest: Int = 0)
+private data class SessionTotals(var study: Int = 0, var streak: Int = 0, var streakDays: Int = 0, var selfBest: Int = 0,
+                                 var correct: Int = 0, var graduated: Boolean = false)
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val kuku = app as KukuApp
@@ -95,6 +105,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     val soundOn = MutableStateFlow(true)
     /** 通知の許可を尋ねる案内を出すか。 */
     val askNotify = MutableStateFlow(false)
+    private val _look = MutableStateFlow(Look())
+    val look: StateFlow<Look> = _look.asStateFlow()
 
     private var session = SessionTotals()
     private var questionShownAt = 0L
@@ -131,6 +143,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         startupSync = job
         withTimeoutOrNull(4000) { job.join() }
         if (_screen.value !is Screen.Loading) return // 401/426 で画面が変わった
+        refreshLook()
         showEncourage()
     }
 
@@ -145,6 +158,19 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             SyncOutcome.NETWORK, SyncOutcome.SERVER_BUSY -> SyncWorker.enqueue(getApplication())
             else -> Unit
         }
+    }
+
+    /** 同期した見た目を画面に反映する（ふつう／ゆるふわ、相棒、本人の絵）。 */
+    private fun refreshLook() {
+        val a = repo.appearance
+        val fancy = a.theme == Appearance.THEME_YURUFUWA
+        val kind = BuddyKind.of(a.buddy)
+        val buddy = when {
+            !fancy || kind == null -> null
+            kind == BuddyKind.DRAWING -> DrawingFile.load(getApplication())?.let { BuddyLook(kind, a.buddyName, it) }
+            else -> BuddyLook(kind, a.buddyName, null)
+        }
+        _look.value = Look(fancy, buddy)
     }
 
     private fun goSetup(error: String? = null) {
@@ -296,13 +322,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val r = rec.result
         session.study += r.study
         session.selfBest += r.selfBestTotal
+        session.correct += answered.count { it.isCorrect }
         if (r.isFirstPlayOfDay) { session.streak += r.streakBonus; session.streakDays = r.streakDays }
         val a = rec.after
         val banners = Banner.compute(rec.before, a)
+        val graduatedNow = (a.graduatedDans(Modes.SELECT) - rec.before.graduatedDans(Modes.SELECT)).sorted()
+        if (graduatedNow.isNotEmpty()) session.graduated = true
         _screen.value = Screen.ModeResult(
             q.mode, q.dan, answered.count { it.isCorrect }, answered.size, r.study + r.selfBestTotal,
             r.selfBest, banners, canContinue = a.questionsLeft > 0,
-            graduatedNow = (a.graduatedDans(Modes.SELECT) - rec.before.graduatedDans(Modes.SELECT)).sorted(),
+            graduatedNow = graduatedNow,
             playedGraduated = q.dan != null && q.dan in rec.before.graduatedDans(q.mode),
         )
         sound(Sounds.S.FANFARE)
@@ -333,7 +362,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun finishSession() {
         viewModelScope.launch {
             val v = repo.localView()
-            _screen.value = Screen.SessionResult(session.study, session.streak, session.streakDays, session.selfBest, v)
+            val ctx = PraiseContext(
+                name = repo.prefs.displayName.orEmpty(), buddyName = _look.value.buddy?.name.orEmpty(),
+                correct = session.correct, points = session.study + session.streak + session.selfBest,
+                streakDays = v.streakDays, graduated = session.graduated,
+                dayFull = v.questionsLeft == 0 || v.todayStudyPoints >= v.rules.dailyPointCap,
+            )
+            _screen.value = Screen.SessionResult(session.study, session.streak, session.streakDays, session.selfBest, v, repo.praise(ctx))
             if (session.streak > 0) { delay(900); sound(Sounds.S.SPARKLE) }
         }
     }

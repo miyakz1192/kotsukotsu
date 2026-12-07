@@ -68,6 +68,25 @@
 ```
 `holidays` は今日（日本時間）から90日分の祝日・振替休日・国民の休日。`messages` は有効なものだけ。
 
+### GET /players/me/appearance（2026-12-07 追加）
+九九の見た目と褒め言葉（端末トークン。自分の子供の分だけ）。ゲームは同期のたびに取得して保存し、オフライン中は最後の値を使う（docs/06 1.8・1.9）。
+
+```json
+200 {
+  "theme": "yurufuwa",
+  "buddy": "drawing",
+  "buddy_name": "もも",
+  "drawing_sha256": "3f2a…",
+  "praise": [{"message_id": "…", "kind": "any", "text": "{name}、きょうも よく がんばったね！"}],
+  "updated_at": "2026-12-07T10:00:00Z"
+}
+```
+`buddy` が `none` なら `buddy_name` は空。絵が登録されていないときは `drawing` を返さず `none` にする。`praise` は有効なものだけ。
+
+### GET /players/me/drawing（2026-12-07 追加）
+本人が描いた相棒の絵（端末トークン）。アップロードされたままの PNG／JPEG を返す（`ETag` は SHA-256）。未登録なら 404。
+ゲームは `drawing_sha256` が端末に保存した絵と違うときだけ取りに行き、縮小・向きの補正・背景の透明化をして保存する。
+
 ### GET /players/me/summary
 ゲーム起動時の表示用。
 

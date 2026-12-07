@@ -111,6 +111,35 @@
 
 初期文言は、行が1件もないときにサーバが入れる。
 
+## child_appearance（九九の見た目、子供1人に1行、2026-12-07）
+
+| 列 | 型 | 制約・説明 |
+|---|---|---|
+| user_id | uuid | PK、FK（子供） |
+| theme | text | `standard`（ふつう）／`yurufuwa`（ゆるふわ） |
+| buddy | text | `none`／`rabbit`／`cat`／`hamster`／`drawing`（本人の絵。絵があるときだけ選べる） |
+| buddy_name | text | 相棒の呼び名（10字まで）。NULL なら種類ごとの既定（うさぎさん など） |
+| drawing_sha256 | text | 本人の絵の SHA-256。NULL＝絵なし |
+| drawing_content_type | text | `image/png`／`image/jpeg` |
+| updated_at | datetime | |
+| updated_by | uuid | FK（親）、NULL可 |
+
+行がなければ既定値（standard／none＝これまでの見た目）で作る。ポイントに影響しないので上書き保存。
+本人の絵のファイルは `KOTSU_DATA_DIR/drawings/<user_id>`（`KOTSU_DRAWING_DIR` で変更可）。アップロードされたまま保存し、新しい絵で上書きする。DB のバックアップには含まれないので、サーバを移すときは `drawings/` も運ぶ。
+
+## praise_messages（褒め言葉、2026-12-07）
+
+| 列 | 型 | 制約・説明 |
+|---|---|---|
+| message_id | uuid | PK |
+| kind | text | `any`（いつでも）／`streak`（れんぞく2日以上）／`many_correct`（10問以上せいかい）／`graduated`（そつぎょう）／`day_full`（きょうの上限まで） |
+| text | text | 60字以内。差し込みは `{name}` `{buddy}` `{correct}` `{points}` `{streak}` だけ |
+| is_active | bool | 消さずに無効化する |
+| sort | int | 表示順 |
+| updated_at | datetime | |
+
+初期文（20文）は、行が1件もないときにサーバが入れる。
+
 ## play_sessions
 
 | 列 | 型 | 制約・説明 |
