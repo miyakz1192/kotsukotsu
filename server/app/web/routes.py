@@ -21,7 +21,7 @@ from app.clock import TOKYO, now_utc, to_tokyo_date, today_tokyo
 from app.db.models import Answer, GameTitle, User
 from app.deps import get_db
 from app.errors import ApiError
-from app.services import auth, family, notifications as notif, plays, registrations, releases, rules as rules_svc, stats, summary, wallet
+from app.services import appearance as look, auth, family, notifications as notif, plays, registrations, releases, rules as rules_svc, stats, summary, wallet
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
@@ -441,6 +441,105 @@ def notification_message_update(message_id: str, kind: str = Form(), text: str =
         return redirect("/notifications", err=e.message)
     db.commit()
     return redirect("/notifications", msg="文言を保存しました")
+
+
+# ---------- みため（テーマと相棒、docs/06 1.8） ----------
+
+@router.get("/children/{child_id}/appearance", response_class=HTMLResponse)
+def appearance_page(child_id: str, request: Request, user: User = Depends(admin), db: Session = Depends(get_db)):
+    child = _child_or_redirect(db, user, child_id)
+    if not child:
+        return redirect("/users", err="子供が見つかりません")
+    a = look.get_appearance(db, child.user_id)
+    db.commit()
+    return render(request, "appearance.html", user, child=child, a=a, themes=look.THEMES, buddies=look.BUDDIES,
+                  default_names=look.BUDDY_DEFAULT_NAME, max_name=look.MAX_BUDDY_NAME,
+                  has_drawing=bool(a.drawing_sha256) and look.drawing_path(child.user_id).exists())
+
+
+@router.post("/children/{child_id}/appearance")
+def appearance_submit(child_id: str, theme: str = Form(), buddy: str = Form(), buddy_name: str = Form(default=""),
+                      user: User = Depends(admin), db: Session = Depends(get_db)):
+    child = _child_or_redirect(db, user, child_id)
+    if not child:
+        return redirect("/users", err="子供が見つかりません")
+    url = f"/children/{child_id}/appearance"
+    try:
+        look.save_appearance(db, child, user.user_id, theme=theme, buddy=buddy, buddy_name=buddy_name)
+    except ApiError as e:
+        db.rollback()
+        return redirect(url, err=e.message)
+    db.commit()
+    return redirect(url, msg="保存しました。子供の端末が次に家のWi-Fiにつながったときに届きます")
+
+
+@router.post("/children/{child_id}/drawing")
+async def drawing_upload(child_id: str, file: UploadFile = File(), use_now: str | None = Form(default=None),
+                         user: User = Depends(admin), db: Session = Depends(get_db)):
+    child = _child_or_redirect(db, user, child_id)
+    if not child:
+        return redirect("/users", err="子供が見つかりません")
+    url = f"/children/{child_id}/appearance"
+    data = await file.read()
+    try:
+        a = look.save_drawing(db, child, user.user_id, data)
+        if use_now:
+            look.save_appearance(db, child, user.user_id, theme=a.theme, buddy="drawing", buddy_name=a.buddy_name)
+    except ApiError as e:
+        db.rollback()
+        return redirect(url, err=e.message)
+    db.commit()
+    return redirect(url, msg="絵を登録しました。白い背景は九九アプリが自動で透明にします")
+
+
+@router.get("/children/{child_id}/drawing")
+def drawing_view(child_id: str, user: User = Depends(admin), db: Session = Depends(get_db)):
+    child = _child_or_redirect(db, user, child_id)
+    a = db.get(look.ChildAppearance, child_id) if child else None
+    path = look.drawing_path(child_id) if child else None
+    if not a or not a.drawing_sha256 or not path or not path.exists():
+        return HTMLResponse("絵はまだ登録されていません", status_code=404)
+    return FileResponse(path, media_type=a.drawing_content_type or "application/octet-stream")
+
+
+# ---------- ほめことば（docs/06 1.9） ----------
+
+@router.get("/praise", response_class=HTMLResponse)
+def praise_page(request: Request, user: User = Depends(admin), db: Session = Depends(get_db)):
+    msgs = look.list_praise(db)
+    db.commit()  # 初回は初期文を作る
+    kids = family.members(db, "child", active_only=True)
+    sample = None
+    if kids:
+        a = look.get_appearance(db, kids[0].user_id)
+        db.commit()
+        sample = {"name": kids[0].display_name, "buddy": look.buddy_name(a) or "あいぼう", "correct": 24, "points": 30, "streak": 3}
+    previews = {m.message_id: look.render(m.text, sample) for m in msgs} if sample else {}
+    return render(request, "praise.html", user, msgs=msgs, previews=previews, sample=sample,
+                  placeholders=look.PLACEHOLDERS, kind_label=look.KIND_LABEL)
+
+
+@router.post("/praise/messages")
+def praise_add(kind: str = Form(), text: str = Form(default=""), user: User = Depends(admin), db: Session = Depends(get_db)):
+    try:
+        look.add_praise(db, kind, text)
+    except ApiError as e:
+        db.rollback()
+        return redirect("/praise", err=e.message)
+    db.commit()
+    return redirect("/praise", msg="褒め言葉を追加しました")
+
+
+@router.post("/praise/messages/{message_id}")
+def praise_update(message_id: str, kind: str = Form(), text: str = Form(default=""), inactive: str | None = Form(default=None),
+                  user: User = Depends(admin), db: Session = Depends(get_db)):
+    try:
+        look.update_praise(db, message_id, kind, text, is_active=not inactive)
+    except ApiError as e:
+        db.rollback()
+        return redirect("/praise", err=e.message)
+    db.commit()
+    return redirect("/praise", msg="褒め言葉を保存しました")
 
 
 # ---------- ゲーム配信（APK） ----------

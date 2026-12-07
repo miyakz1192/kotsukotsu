@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}みため：{{ child.display_name }}{% endblock %}
+{% block body %}<h1>みため：{{ child.display_name }}</h1>
+<p class="mut">九九の画面の見た目と、いっしょに出てくる相棒を選びます。設定は、子供の端末が次に家のWi-Fiにつながって九九が同期したときに届きます。
+相棒のうさぎ・ねこ・ハムスターは九九アプリに入っているオリジナルの絵です。</p>
+<div class="card"><form method="post" action="/children/{{ child.user_id }}/appearance" hx-boost="false"><div class="grid">
+<div><label>テーマ</label>
+{% for k, label in themes.items() %}<label style="font-weight:normal"><input type="radio" name="theme" value="{{ k }}" style="width:auto"{% if a.theme == k %} checked{% endif %}> {{ label }}</label>{% endfor %}
+<p class="mut">ゆるふわ：パステルの色、まるい文字とボタン、ハートや星の演出。ふつう：これまでの見た目。</p></div>
+<div><label>相棒</label>
+{% for k, label in buddies.items() %}<label style="font-weight:normal"><input type="radio" name="buddy" value="{{ k }}" style="width:auto"{% if a.buddy == k %} checked{% endif %}{% if k == 'drawing' and not has_drawing %} disabled{% endif %}> {{ label }}{% if k == 'drawing' and not has_drawing %}（下で絵を登録すると選べます）{% endif %}</label>{% endfor %}
+<label>相棒の呼び名（{{ max_name }}字まで。空なら「{{ default_names.get(a.buddy) or 'うさぎさん など' }}」）</label>
+<input name="buddy_name" value="{{ a.buddy_name or '' }}" maxlength="{{ max_name }}" placeholder="もも">
+<p class="mut">相棒は「ふつう」のテーマでは出ません。遊び終わったときの褒め言葉は、どちらのテーマでも出ます。</p></div></div>
+<p><button>保存</button></p></form>
+<p class="mut">最終更新：{{ a.updated_at|jst }}</p></div>
+
+<h2>じぶんで かいた え</h2>
+<div class="card"><div class="grid"><div>
+{% if has_drawing %}<p><img src="/children/{{ child.user_id }}/drawing?v={{ a.drawing_sha256[:12] }}" alt="登録した絵" style="max-width:240px;max-height:240px;border:1px solid #ddd;border-radius:12px;background:#fff"></p>
+{% else %}<p class="mut">まだ登録されていません。</p>{% endif %}</div>
+<div><form method="post" action="/children/{{ child.user_id }}/drawing" enctype="multipart/form-data" hx-boost="false">
+<label>絵の写真（PNG／JPEG、8MBまで）</label><input type="file" name="file" accept="image/png,image/jpeg" required>
+<label style="font-weight:normal"><input type="checkbox" name="use_now" value="1" style="width:auto" checked> この絵を相棒にする</label>
+<p><button>アップロード</button></p></form>
+<p class="mut">白い紙に描いた絵を、明るい場所で真上から撮ってください。絵のまわりを少し切り抜いておくときれいです。
+九九アプリが、外側の白い背景を自動で透明にします（絵の中の白は残ります）。新しい絵をアップロードすると前の絵と入れ替わります。</p></div></div></div>
+<p><a href="/users">ユーザ管理へもどる</a></p>
+{% endblock %}

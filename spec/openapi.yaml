@@ -310,6 +310,145 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/players/me/appearance:
+    get:
+      tags:
+      - game
+      summary: My Appearance
+      description: 九九の見た目（テーマと相棒）と褒め言葉（docs/06 1.8・1.9）。ゲームは同期のたびに取得する。
+      operationId: my_appearance_api_v1_players_me_appearance_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - name: x-game-title-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Game-Title-Id
+      - name: x-app-version
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-App-Version
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppearanceResponse'
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Request
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+        '426':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Upgrade Required
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Service Unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/players/me/drawing:
+    get:
+      tags:
+      - game
+      summary: My Drawing
+      description: 本人が描いた相棒の絵（アップロードされたまま）。縮小と背景の透明化はゲーム側で行う。
+      operationId: my_drawing_api_v1_players_me_drawing_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      - name: x-game-title-id
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Game-Title-Id
+      - name: x-app-version
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-App-Version
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+            image/png: {}
+            image/jpeg: {}
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/players/me/summary:
     get:
       tags:
@@ -1163,6 +1302,45 @@ components:
       - download_path
       title: AppItem
       description: ランチャーが表示・更新するアプリ（最新版が登録されているものだけ）。
+    AppearanceResponse:
+      properties:
+        theme:
+          type: string
+          title: Theme
+          description: standard（ふつう）／yurufuwa（ゆるふわ）
+        buddy:
+          type: string
+          title: Buddy
+          description: none／rabbit／cat／hamster／drawing（本人の絵）。絵が無いときに drawing は返さない
+        buddy_name:
+          type: string
+          title: Buddy Name
+          description: 相棒の呼び名（buddy が none なら空）
+        drawing_sha256:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Drawing Sha256
+          description: 本人の絵の SHA-256。変わったときだけ GET /players/me/drawing で取り直す
+        praise:
+          items:
+            $ref: '#/components/schemas/PraiseItem'
+          type: array
+          title: Praise
+          description: 遊び終わったときの褒め言葉（有効なものだけ）
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - theme
+      - buddy
+      - buddy_name
+      - drawing_sha256
+      - praise
+      - updated_at
+      title: AppearanceResponse
     AppsResponse:
       properties:
         apps:
@@ -1678,6 +1856,25 @@ components:
       required:
       - plays
       title: PlaysResponse
+    PraiseItem:
+      properties:
+        message_id:
+          type: string
+          title: Message Id
+        kind:
+          type: string
+          title: Kind
+          description: any（いつでも）／streak（れんぞく2日以上）／many_correct（10問以上せいかい）／graduated（そつぎょう）／day_full（きょうの上限まで）
+        text:
+          type: string
+          title: Text
+          description: 差し込み {name} {buddy} {correct} {points} {streak} を含むことがある
+      type: object
+      required:
+      - message_id
+      - kind
+      - text
+      title: PraiseItem
     RegistrationRequest:
       properties:
         game_title_id:

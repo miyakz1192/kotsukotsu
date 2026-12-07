@@ -12,7 +12,7 @@ from app.db.models import User
 from app.deps import GameContext, _bearer, game_ctx, game_title_headers, get_db, parent_any, parent_user
 from app.errors import ApiError, invalid, unauthorized
 from app import config
-from app.services import auth, family, notifications, plays, registrations, releases, rules as rules_svc, summary, wallet
+from app.services import appearance, auth, family, notifications, plays, registrations, releases, rules as rules_svc, summary, wallet
 
 from . import schemas as s
 
@@ -86,6 +86,27 @@ def notification_settings(db: Session = Depends(get_db), ctx: GameContext = Depe
     body = notifications.payload(db, to_tokyo_date(now_utc()))
     db.commit()  # 初回は既定値を作る
     return body
+
+
+@router.get("/players/me/appearance", response_model=s.AppearanceResponse, responses=ERR, tags=["game"])
+def my_appearance(db: Session = Depends(get_db), ctx: GameContext = Depends(game_ctx)):
+    """九九の見た目（テーマと相棒）と褒め言葉（docs/06 1.8・1.9）。ゲームは同期のたびに取得する。"""
+    body = appearance.payload(db, ctx.reg.user_id)
+    db.commit()  # 初回は既定値を作る
+    return body
+
+
+@router.get("/players/me/drawing", tags=["game"],
+            responses={200: {"content": {"image/png": {}, "image/jpeg": {}}}, 401: {"model": s.ErrorResponse}, 404: {"model": s.ErrorResponse}})
+def my_drawing(db: Session = Depends(get_db), ctx: GameContext = Depends(game_ctx)):
+    """本人が描いた相棒の絵（アップロードされたまま）。縮小と背景の透明化はゲーム側で行う。"""
+    a = appearance.get_appearance(db, ctx.reg.user_id)
+    db.commit()
+    path = appearance.drawing_path(ctx.reg.user_id)
+    if not a.drawing_sha256 or not path.exists():
+        raise ApiError(404, "NOT_FOUND", "絵が登録されていません")
+    return FileResponse(path, media_type=a.drawing_content_type or "application/octet-stream",
+                        headers={"ETag": f'"{a.drawing_sha256}"'})
 
 
 @router.get("/players/me/summary", response_model=s.SummaryResponse, responses=ERR, tags=["game"])

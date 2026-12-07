@@ -154,6 +154,30 @@ class NotificationMessage(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class ChildAppearance(Base):
+    """九九の見た目（テーマと相棒、docs/06 1.8）。子供1人に1行。ポイントに影響しない。"""
+    __tablename__ = "child_appearance"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"), primary_key=True)
+    theme: Mapped[str] = mapped_column(String, default="standard")  # standard / yurufuwa
+    buddy: Mapped[str] = mapped_column(String, default="none")  # none / rabbit / cat / hamster / drawing
+    buddy_name: Mapped[str | None] = mapped_column(Text)  # 呼び名（空なら種類ごとの既定）
+    drawing_sha256: Mapped[str | None] = mapped_column(String)
+    drawing_content_type: Mapped[str | None] = mapped_column(String)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.user_id"))
+
+
+class PraiseMessage(Base):
+    """遊び終わったときの褒め言葉（docs/06 1.9）。"""
+    __tablename__ = "praise_messages"
+    message_id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
+    kind: Mapped[str] = mapped_column(String)  # any / streak / many_correct / graduated / day_full
+    text: Mapped[str] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
 class PlaySession(Base):
     __tablename__ = "play_sessions"
     play_id: Mapped[str] = mapped_column(String, primary_key=True)

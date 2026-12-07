@@ -10,7 +10,7 @@
 {% for c in children %}<tr><td colspan="3"><form class="inline" method="post" action="/users/{{ c.user_id }}">
 <input name="display_name" value="{{ c.display_name }}" required><span class="tag">{{ '有効' if c.is_active else '無効' }}</span><button class="sub">保存</button></form>
 <form class="inline" method="post" action="/users/{{ c.user_id }}/active"><input type="hidden" name="active" value="{{ 0 if c.is_active else 1 }}"><button class="sub">{{ '無効にする' if c.is_active else '有効にする' }}</button></form>
-<a href="/children/{{ c.user_id }}/wallet">お財布</a> / <a href="/children/{{ c.user_id }}/plays">学習記録</a></td></tr>{% endfor %}</table>
+<a href="/children/{{ c.user_id }}/wallet">お財布</a> / <a href="/children/{{ c.user_id }}/plays">学習記録</a> / <a href="/children/{{ c.user_id }}/appearance">みため</a></td></tr>{% endfor %}</table>
 <div class="grid" style="margin-top:1rem">
 <div class="card"><h2 style="margin-top:0">子供を追加</h2><form method="post" action="/users/child"><label>表示名（ゲームの選択画面に出ます）</label><input name="display_name" required> <button>追加</button></form>
 <p class="mut">子供はログインIDを持ちません。管理画面・親用アプリにはログインできません。</p></div>

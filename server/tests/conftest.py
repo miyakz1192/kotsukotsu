@@ -31,7 +31,7 @@ def fake_clock(monkeypatch):
     fc = FakeClock()
     # `from app.clock import now_utc` している各モジュールの参照を差し替える
     for mod in ("app.clock", "app.services.plays", "app.services.wallet", "app.services.auth", "app.services.family",
-                "app.services.registrations", "app.services.summary", "app.services.notifications", "app.services.rules", "app.services.bootstrap",
+                "app.services.registrations", "app.services.summary", "app.services.notifications", "app.services.appearance", "app.services.rules", "app.services.bootstrap",
                 "app.api.v1.routes", "app.web.routes"):
         monkeypatch.setattr(f"{mod}.now_utc", lambda: fc.now, raising=False)
     return fc
@@ -41,6 +41,7 @@ def fake_clock(monkeypatch):
 def client(tmp_path, monkeypatch, fake_clock):
     monkeypatch.setattr("app.services.bootstrap.generate_password", lambda: "Initial-Pass-1")
     monkeypatch.setattr("app.config.APK_DIR", tmp_path / "apk")
+    monkeypatch.setattr("app.config.DRAWING_DIR", tmp_path / "drawings")
     app = create_app(f"sqlite:///{tmp_path/'test.db'}", create_schema=True)
     with TestClient(app) as c:
         c.initial_password = "Initial-Pass-1"

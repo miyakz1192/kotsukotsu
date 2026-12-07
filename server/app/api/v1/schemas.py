@@ -280,3 +280,18 @@ class NotificationSettingsResponse(BaseModel):
     holidays: list[date] = Field(description="今日から holidays_until までの祝日・振替休日・国民の休日")
     holidays_until: date
     updated_at: datetime
+
+
+class PraiseItem(BaseModel):
+    message_id: str
+    kind: str = Field(description="any（いつでも）／streak（れんぞく2日以上）／many_correct（10問以上せいかい）／graduated（そつぎょう）／day_full（きょうの上限まで）")
+    text: str = Field(description="差し込み {name} {buddy} {correct} {points} {streak} を含むことがある")
+
+
+class AppearanceResponse(BaseModel):
+    theme: str = Field(description="standard（ふつう）／yurufuwa（ゆるふわ）")
+    buddy: str = Field(description="none／rabbit／cat／hamster／drawing（本人の絵）。絵が無いときに drawing は返さない")
+    buddy_name: str = Field(description="相棒の呼び名（buddy が none なら空）")
+    drawing_sha256: str | None = Field(description="本人の絵の SHA-256。変わったときだけ GET /players/me/drawing で取り直す")
+    praise: list[PraiseItem] = Field(description="遊び終わったときの褒め言葉（有効なものだけ）")
+    updated_at: datetime

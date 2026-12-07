@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}ほめことば{% endblock %}
+{% block body %}<h1>ほめことば</h1>
+<p class="mut">九九で「おわる」を押したあとの「きょうの けっか」画面で、相棒が褒めてくれる言葉です（相棒がいないときは文だけ出ます）。
+その日の結果に合う種類から選びます。たとえば、そつぎょうした日は「そつぎょうした」の文が優先され、どれにも当たらない日は「いつでも」から選びます。
+変更は、子供の端末が次に家のWi-Fiにつながって九九が同期したときに届きます。</p>
+<p class="mut">差し込み：{% for k, v in placeholders.items() %}<code>{{ '{' ~ k ~ '}' }}</code> {{ v }}{% if not loop.last %}、{% endif %}{% endfor %}。60字以内。
+{% if sample %}見本は{{ sample.name }}さん（相棒「{{ sample.buddy }}」、せいかい{{ sample.correct }}問、{{ sample.points }}ポイント、れんぞく{{ sample.streak }}日）の例です。{% endif %}</p>
+<table><tr><th>種類</th><th>ことば</th><th>見本</th><th>有効</th><th></th></tr>
+{% for m in msgs %}{% set f = 'p-' ~ m.message_id %}<tr{% if not m.is_active %} class="mut"{% endif %}>
+<td><select name="kind" form="{{ f }}">{% for k, label in kind_label.items() %}<option value="{{ k }}"{% if m.kind == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+<td><input name="text" form="{{ f }}" value="{{ m.text }}" maxlength="60" style="width:100%"></td>
+<td>{{ previews.get(m.message_id, '') }}</td>
+<td><label style="font-weight:normal"><input type="checkbox" name="inactive" value="1" form="{{ f }}" style="width:auto"{% if not m.is_active %} checked{% endif %}> 無効</label></td>
+<td><form id="{{ f }}" method="post" action="/praise/messages/{{ m.message_id }}" hx-boost="false"><button>保存</button></form></td></tr>{% endfor %}</table>
+<div class="card"><form method="post" action="/praise/messages" hx-boost="false"><h3>ことばを追加</h3>
+<select name="kind">{% for k, label in kind_label.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+<input name="text" maxlength="60" style="width:60%" placeholder="{name}、きょうも よく がんばったね！" required> <button>追加</button></form></div>
+{% endblock %}
