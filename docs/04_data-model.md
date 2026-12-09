@@ -127,6 +127,17 @@
 行がなければ既定値（standard／none＝これまでの見た目）で作る。ポイントに影響しないので上書き保存。
 本人の絵のファイルは `KOTSU_DATA_DIR/drawings/<user_id>`（`KOTSU_DRAWING_DIR` で変更可）。アップロードされたまま保存し、新しい絵で上書きする。DB のバックアップには含まれないので、サーバを移すときは `drawings/` も運ぶ。
 
+## child_practice_settings（チャレンジの出題設定、子供1人に1行、2026-12-09）
+
+| 列 | 型 | 制約・説明 |
+|---|---|---|
+| user_id | uuid | PK、FK（子供） |
+| weak_mix | int | チャレンジ9題に混ぜる苦手な問題の数（0〜9）。行がなければ 2 |
+| updated_at | datetime | |
+| updated_by | uuid | FK（親）、NULL可 |
+
+苦手な問題そのものは保存せず、`answers` から毎回計算する（問題ごとに直近5回、`over_cap` を除く。docs/06 1.3）。ポイントに影響しないので上書き保存。
+
 ## praise_messages（褒め言葉、2026-12-07）
 
 | 列 | 型 | 制約・説明 |
