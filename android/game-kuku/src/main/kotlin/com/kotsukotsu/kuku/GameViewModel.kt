@@ -49,6 +49,10 @@ sealed interface Screen {
         val showingAnswer: Boolean = false,
         val lastCorrect: Boolean? = null,
         val answered: List<AnsweredQuestion> = emptyList(),
+        /** この回に混ぜた苦手な問題（チャレンジのみ、docs/06 1.3） */
+        val weak: Set<Question> = emptySet(),
+        /** 苦手な問題に正解した直後（「にがて クリア！」を出す） */
+        val weakClear: Boolean = false,
     ) : Screen {
         val current: Question get() = questions[index]
     }
@@ -274,7 +278,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val d = if (mode == Modes.SEQUENTIAL) v.nextSequentialDan else dan
         startedAt = System.currentTimeMillis()
         questionShownAt = startedAt
-        _screen.value = Screen.Quiz(mode, d, Quiz.questions(mode, d, minOf(Quiz.PER_MODE, v.questionsLeft)))
+        val count = minOf(Quiz.PER_MODE, v.questionsLeft)
+        _screen.value = if (mode == Modes.CHALLENGE) {
+            // 苦手な問題を混ぜる（サーバが判定した一覧と、親が決めた数、docs/06 1.3）
+            val pr = repo.practice
+            val weak = pr.weak.map { Question(it.a, it.b) }
+            val qs = Quiz.questions(mode, d, count, weak = weak, weakMix = pr.weakMix)
+            Screen.Quiz(mode, d, qs, weak = qs.filter { it in weak }.toSet())
+        } else {
+            Screen.Quiz(mode, d, Quiz.questions(mode, d, count))
+        }
     }
 
     fun key(digit: Int) {
@@ -295,7 +308,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (q.showingAnswer || q.lastCorrect == true || q.input.isEmpty()) return
         val ans = AnsweredQuestion(q.current.a, q.current.b, q.input.toInt(), System.currentTimeMillis() - questionShownAt)
         val answered = q.answered + ans
-        if (ans.isCorrect) {
+        if (ans.isCorrect && q.current in q.weak) {
+            // 苦手な問題に正解：ふだんより はなやかに（表示が見えるように少し長く待つ、REQ-GAME-27）
+            sound(Sounds.S.WEAK_CLEAR)
+            _screen.value = q.copy(answered = answered, lastCorrect = true, weakClear = true)
+            viewModelScope.launch { delay(900); next(answered) }
+        } else if (ans.isCorrect) {
             sound(Sounds.S.CORRECT)
             _screen.value = q.copy(answered = answered, lastCorrect = true)
             viewModelScope.launch { delay(250); next(answered) }
@@ -310,7 +328,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val q = _screen.value as? Screen.Quiz ?: return
         if (answered.size < q.questions.size) {
             questionShownAt = System.currentTimeMillis()
-            _screen.value = q.copy(index = answered.size, input = "", showingAnswer = false, lastCorrect = null, answered = answered)
+            _screen.value = q.copy(index = answered.size, input = "", showingAnswer = false, lastCorrect = null, answered = answered, weakClear = false)
         } else {
             finishMode(q, answered)
         }

@@ -37,6 +37,29 @@ class QuizTest {
     }
 
     @Test
+    fun challengeMixesWeakQuestions() {
+        val weak = listOf(Question(7, 8), Question(6, 7), Question(9, 6), Question(8, 4))
+        repeat(50) { seed ->
+            val q = Quiz.questions(Modes.CHALLENGE, null, random = Random(seed), weak = weak, weakMix = 2)
+            assertEquals(9, q.size)
+            assertEquals(9, q.toSet().size)
+            assertTrue(q.count { it in weak } >= 2) // 2題は必ず（ランダムでさらに入ることはある）
+        }
+        // 苦手が混ぜる数より少なければ、ある分だけ
+        val q = Quiz.questions(Modes.CHALLENGE, null, random = Random(3), weak = listOf(Question(7, 8)), weakMix = 5)
+        assertTrue(Question(7, 8) in q)
+        assertEquals(9, q.toSet().size)
+        // 全部苦手でも9題・重複なし。上限が近いときは count まで
+        assertEquals(9, Quiz.questions(Modes.CHALLENGE, null, weak = weak, weakMix = 9).toSet().size)
+        assertEquals(weak.take(3).size, Quiz.questions(Modes.CHALLENGE, null, count = 3, weak = weak, weakMix = 9).count { it in weak })
+        // 0 なら今までと同じ
+        assertEquals(Quiz.questions(Modes.CHALLENGE, null, random = Random(5)),
+            Quiz.questions(Modes.CHALLENGE, null, random = Random(5), weak = weak, weakMix = 0))
+        // トレーニングは変わらない
+        assertEquals((1..9).map { Question(4, it) }, Quiz.questions(Modes.SEQUENTIAL, 4, weak = weak, weakMix = 9))
+    }
+
+    @Test
     fun fewerQuestionsWhenDailyCapAlmostReached() {
         assertEquals(5, Quiz.questions(Modes.CHALLENGE, null, count = 5).size)
     }

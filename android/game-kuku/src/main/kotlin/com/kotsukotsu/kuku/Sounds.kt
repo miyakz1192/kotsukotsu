@@ -6,7 +6,7 @@ import android.media.SoundPool
 
 /** 効果音。SoundPool に事前ロードして遅延を避ける（docs/06 1.2）。 */
 class Sounds(context: Context) {
-    enum class S { CORRECT, WRONG, FANFARE, SPARKLE, TAP }
+    enum class S { CORRECT, WRONG, FANFARE, SPARKLE, TAP, WEAK_CLEAR }
 
     private val pool = SoundPool.Builder()
         .setMaxStreams(4)
@@ -21,6 +21,7 @@ class Sounds(context: Context) {
         S.FANFARE to pool.load(context, R.raw.snd_fanfare, 1),
         S.SPARKLE to pool.load(context, R.raw.snd_sparkle, 1),
         S.TAP to pool.load(context, R.raw.snd_tap, 1),
+        S.WEAK_CLEAR to pool.load(context, R.raw.snd_weak_clear, 1),
     )
 
     fun play(s: S) {

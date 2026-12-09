@@ -22,6 +22,7 @@ internal interface GameApiService {
     @POST("api/v1/play-sessions") suspend fun postPlay(@Body body: PlaySessionRequest): Response<PlaySessionResponse>
     @GET("api/v1/notification-settings") suspend fun notificationSettings(): Response<com.kotsukotsu.core.notify.NotifySettings>
     @GET("api/v1/players/me/appearance") suspend fun appearance(): Response<com.kotsukotsu.core.appearance.Appearance>
+    @GET("api/v1/players/me/practice") suspend fun practice(): Response<com.kotsukotsu.core.practice.Practice>
     @GET("api/v1/players/me/drawing") suspend fun drawing(): Response<okhttp3.ResponseBody>
 }
 
@@ -87,6 +88,7 @@ class RetrofitGameApi(
     override suspend fun postPlay(req: PlaySessionRequest) = call { service.postPlay(req) }
     override suspend fun notificationSettings() = call { service.notificationSettings() }
     override suspend fun appearance() = call { service.appearance() }
+    override suspend fun practice() = call { service.practice() }
     override suspend fun drawing(): ApiResult<ByteArray> = when (val r = call { service.drawing() }) {
         is ApiResult.Ok -> try {
             ApiResult.Ok(r.value.use { it.bytes() }, r.status)

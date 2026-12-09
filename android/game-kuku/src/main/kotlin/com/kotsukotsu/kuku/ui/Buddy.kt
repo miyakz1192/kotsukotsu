@@ -67,14 +67,22 @@ data class BuddyLook(val kind: BuddyKind, val name: String, val drawing: ImageBi
  * ふだんは ゆっくり ふわふわ する。
  */
 @Composable
-fun Buddy(look: BuddyLook, mood: Mood, size: Dp, modifier: Modifier = Modifier, bounceKey: Any? = mood) {
+fun Buddy(look: BuddyLook, mood: Mood, size: Dp, modifier: Modifier = Modifier, bounceKey: Any? = mood, cheer: Boolean = false) {
     val jump = remember { Animatable(0f) }
     val tilt = remember { Animatable(0f) }
     LaunchedEffect(bounceKey) {
-        when (mood) {
+        when {
+            // 苦手クリア：大きく 2回 跳ねて、くるっと ゆれる
+            cheer && mood == Mood.HAPPY -> {
+                jump.animateTo(-2.2f, tween(140)); jump.animateTo(0f, tween(150))
+                tilt.animateTo(-14f, tween(60)); jump.animateTo(-1.3f, tween(110))
+                tilt.animateTo(14f, tween(80)); jump.animateTo(0f, tween(120)); tilt.animateTo(0f, tween(60))
+            }
+            else -> when (mood) {
             Mood.HAPPY -> { jump.animateTo(-1f, tween(90)); jump.animateTo(0f, tween(110)) }
             Mood.OOPS -> { tilt.animateTo(-8f, tween(50)); tilt.animateTo(8f, tween(70)); tilt.animateTo(0f, tween(60)) }
             Mood.NORMAL -> Unit
+            }
         }
     }
     val breathe by rememberInfiniteTransition(label = "breathe").animateFloat(

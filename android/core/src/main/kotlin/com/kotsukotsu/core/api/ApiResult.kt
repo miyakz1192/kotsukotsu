@@ -19,4 +19,6 @@ interface GameApiPort {
     suspend fun appearance(): ApiResult<com.kotsukotsu.core.appearance.Appearance>
     /** 本人が描いた相棒の絵（アップロードされたままの PNG／JPEG） */
     suspend fun drawing(): ApiResult<ByteArray>
+    /** 苦手な問題と、チャレンジに混ぜる数（docs/06 1.3） */
+    suspend fun practice(): ApiResult<com.kotsukotsu.core.practice.Practice>
 }

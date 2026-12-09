@@ -61,6 +61,7 @@ class MemoryPrefs : GamePrefs {
     override var appearance: com.kotsukotsu.core.appearance.Appearance? = null
     override var drawingSha: String? = null
     override var lastPraiseId: String? = null
+    override var practice: com.kotsukotsu.core.practice.Practice? = null
 }
 
 /** サーバの振る舞い（冪等性・401・503・通信不可）を真似るフェイク。 */
@@ -97,6 +98,8 @@ class FakeServer(var nowMillis: () -> Long) : GameApiPort {
     var drawingBytes: ByteArray? = null
     var drawingRequests = 0
     override suspend fun appearance() = gate { ApiResult.Ok(look, 200) }
+    var practiceValue = com.kotsukotsu.core.practice.Practice()
+    override suspend fun practice() = gate { ApiResult.Ok(practiceValue, 200) }
     override suspend fun drawing(): ApiResult<ByteArray> = gate {
         drawingRequests++
         drawingBytes?.let { ApiResult.Ok(it, 200) } ?: ApiResult.HttpError(404, "NOT_FOUND", null)

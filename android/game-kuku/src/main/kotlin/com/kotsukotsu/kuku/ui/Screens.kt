@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -39,12 +40,16 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -341,13 +346,16 @@ private fun WalletScreen(s: Screen.Wallet, vm: GameViewModel) {
 @Composable
 private fun QuizScreen(s: Screen.Quiz, vm: GameViewModel, buddy: BuddyLook?) {
     val p = LocalPalette.current
+    Box(Modifier.fillMaxSize()) {
+    // 苦手クリアのときだけ 小さな紙ふぶき（相棒がいなくても）
+    if (s.weakClear) key(s.index) { Confetti(count = 28) }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${s.index + 1} / ${s.questions.size}", fontSize = 20.sp, color = p.muted, modifier = Modifier.weight(1f))
             if (buddy != null) {
                 // 正解で ぴょん、まちがいで ありゃ（テンキーの じゃまに ならない 右上）
                 val mood = when (s.lastCorrect) { true -> Mood.HAPPY; false -> Mood.OOPS; null -> Mood.NORMAL }
-                Buddy(buddy, mood, 64.dp, bounceKey = s.index to s.lastCorrect)
+                Buddy(buddy, mood, 64.dp, bounceKey = Triple(s.index, s.lastCorrect, s.weakClear), cheer = s.weakClear)
             }
             TextButton(onClick = vm::quitQuiz) { Text("やめる", color = p.muted) }
         }
@@ -369,6 +377,7 @@ private fun QuizScreen(s: Screen.Quiz, vm: GameViewModel, buddy: BuddyLook?) {
                     }
                     when {
                         !isCurrent -> Text(" ", fontSize = 28.sp)
+                        s.weakClear -> WeakClearBadge()
                         s.lastCorrect == true -> Text("せいかい！", fontSize = 28.sp, color = p.good, fontWeight = FontWeight.Bold)
                         s.showingAnswer -> Text("こたえは ${q.answer}", fontSize = 32.sp, color = p.bad, fontWeight = FontWeight.Bold)
                         else -> Text(" ", fontSize = 28.sp)
@@ -378,6 +387,19 @@ private fun QuizScreen(s: Screen.Quiz, vm: GameViewModel, buddy: BuddyLook?) {
         }
         // 画面中央〜下部：テンキー
         Keypad(vm)
+    }
+    }
+}
+
+/** 苦手な問題に正解したときの「にがて クリア！」（REQ-GAME-27）。ぽんと ふくらんで出る。 */
+@Composable
+private fun WeakClearBadge() {
+    val p = LocalPalette.current
+    val pop = remember { Animatable(0.4f) }
+    LaunchedEffect(Unit) { pop.animateTo(1.15f, tween(130)); pop.animateTo(1f, tween(90)) }
+    Box(Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+        .clip(RoundedCornerShape(50)).background(p.accent).padding(horizontal = 18.dp, vertical = 4.dp)) {
+        Text("にがて クリア！", fontSize = 28.sp, color = Color.White, fontWeight = FontWeight.Black)
     }
 }
 

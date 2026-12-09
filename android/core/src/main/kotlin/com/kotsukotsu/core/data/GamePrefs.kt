@@ -36,6 +36,8 @@ interface GamePrefs {
     /** 端末に保存してある本人の絵の SHA-256（サーバの値と違えば取り直す） */
     var drawingSha: String?
     var lastPraiseId: String?
+    /** 苦手な問題とチャレンジに混ぜる数（サーバから受け取った最後の値、docs/06 1.3） */
+    var practice: com.kotsukotsu.core.practice.Practice?
 
     /** 登録解除（401）時：トークンだけ消す。未送信キューと「誰の端末か」は残す */
     fun clearRegistration() {
@@ -76,4 +78,7 @@ class SharedGamePrefs(context: Context) : GamePrefs {
         set(v) = put("appearance", v?.let { ApiJson.encodeToString(com.kotsukotsu.core.appearance.Appearance.serializer(), it) })
     override var drawingSha: String? get() = str("drawing_sha"); set(v) = put("drawing_sha", v)
     override var lastPraiseId: String? get() = str("last_praise"); set(v) = put("last_praise", v)
+    override var practice: com.kotsukotsu.core.practice.Practice?
+        get() = str("practice")?.let { runCatching { ApiJson.decodeFromString(com.kotsukotsu.core.practice.Practice.serializer(), it) }.getOrNull() }
+        set(v) = put("practice", v?.let { ApiJson.encodeToString(com.kotsukotsu.core.practice.Practice.serializer(), it) })
 }

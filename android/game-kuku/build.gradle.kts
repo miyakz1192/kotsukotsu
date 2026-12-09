@@ -11,8 +11,8 @@ android {
         applicationId = "com.kotsukotsu.kuku"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.7"
         buildConfigField("String", "GAME_TITLE_ID", "\"kuku-challenge\"")
         // 初回登録画面に最初から入っているサーバのアドレス（-PkotsuDefaultServer=... で上書き可、空にすると未入力）
         val defaultServer = (project.findProperty("kotsuDefaultServer") as String?) ?: "http://192.168.0.2:8000/"

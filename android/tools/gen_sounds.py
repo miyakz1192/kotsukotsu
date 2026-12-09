@@ -58,6 +58,11 @@ write("snd_fanfare", seq(tone(523.3, 0.12, decay=0.1), tone(659.3, 0.12, decay=0
                          mix(tone(1046.5, 0.6, decay=0.3), tone(1318.5, 0.6, vol=0.3, decay=0.3))))
 # 上限到達・自己ベストのきらきら音
 write("snd_sparkle", seq(*[tone(f, 0.08, vol=0.4, decay=0.06) for f in (1568, 1976, 2349, 2637, 3136)], tone(3520, 0.35, vol=0.4, decay=0.15)))
+# 苦手な問題に正解：ふだんの正解より はなやかに（ソ・ド・ミ・ソと駆け上がり、和音＋きらきら、約0.8秒）
+weak_run = seq(*[tone(f, 0.07, vol=0.45, decay=0.06) for f in (784.0, 1046.5, 1318.5, 1568.0)])
+weak_chord = mix(mix(tone(2093.0, 0.5, vol=0.4, decay=0.22), tone(2637.0, 0.5, vol=0.25, decay=0.22)), tone(3136.0, 0.5, vol=0.2, decay=0.2))
+weak_glitter = seq(*[tone(f, 0.05, vol=0.18, decay=0.04) for f in (3520, 3951, 4186, 3951, 4699)])
+write("snd_weak_clear", mix(seq(weak_run, weak_chord), weak_glitter, 0.3))
 # テンキーのタップ音
 write("snd_tap", tone(880, 0.03, vol=0.25, decay=0.01))
 print("ok", sorted(p.name for p in OUT.glob("*.wav")))

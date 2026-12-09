@@ -100,6 +100,8 @@ class GameRepository(
         (client.notificationSettings() as? ApiResult.Ok)?.let { prefs.notifySettings = it.value }
         // 見た目と褒め言葉（取れなければ前回の値のまま、docs/06 1.8・1.9）
         (client.appearance() as? ApiResult.Ok)?.let { syncAppearance(client, it.value) }
+        // 苦手な問題とチャレンジに混ぜる数（取れなければ前回の値のまま、docs/06 1.3）
+        (client.practice() as? ApiResult.Ok)?.let { prefs.practice = it.value }
         onSynced?.invoke()
         return SyncOutcome.DONE
     }
@@ -125,6 +127,9 @@ class GameRepository(
 
     /** 見た目（同期した最後の値。なければ今までの見た目）。 */
     val appearance: Appearance get() = prefs.appearance ?: Appearance()
+
+    /** 苦手な問題とチャレンジに混ぜる数（同期した最後の値。なければ既定の2題・苦手なし）。 */
+    val practice: com.kotsukotsu.core.practice.Practice get() = prefs.practice ?: com.kotsukotsu.core.practice.Practice()
 
     /** 相棒の絵（本人の絵）が端末にあるか。 */
     val hasDrawing: Boolean get() = prefs.drawingSha != null

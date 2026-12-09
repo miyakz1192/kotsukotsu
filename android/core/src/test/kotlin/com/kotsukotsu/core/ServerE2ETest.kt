@@ -34,6 +34,7 @@ class ServerE2ETest {
         override suspend fun notificationSettings() = if (offline) off() else real.notificationSettings()
         override suspend fun appearance() = if (offline) off() else real.appearance()
         override suspend fun drawing() = if (offline) off() else real.drawing()
+        override suspend fun practice() = if (offline) off() else real.practice()
     }
 
     @Test
@@ -74,6 +75,8 @@ class ServerE2ETest {
         assertTrue(notify.messages.isNotEmpty() && notify.weekdayTimes.isNotEmpty())
         assertTrue(repo.nextReminderAt(System.currentTimeMillis()) != null)
         // 見た目と褒め言葉も受け取れている（docs/06 1.8・1.9）
+        val pr = prefs.practice!! // 苦手な問題とチャレンジに混ぜる数（docs/06 1.3）
+        assertTrue(pr.weakMix in 0..9 && pr.weak.size <= 10)
         val look = prefs.appearance!!
         assertTrue(look.theme.isNotBlank() && look.praise.isNotEmpty())
         val server = prefs.summary!!
