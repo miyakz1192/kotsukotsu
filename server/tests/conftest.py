@@ -31,7 +31,7 @@ def fake_clock(monkeypatch):
     fc = FakeClock()
     # `from app.clock import now_utc` している各モジュールの参照を差し替える
     for mod in ("app.clock", "app.services.plays", "app.services.wallet", "app.services.auth", "app.services.family",
-                "app.services.registrations", "app.services.summary", "app.services.notifications", "app.services.appearance", "app.services.rules", "app.services.bootstrap",
+                "app.services.registrations", "app.services.summary", "app.services.notifications", "app.services.appearance", "app.services.practice", "app.services.rules", "app.services.bootstrap",
                 "app.api.v1.routes", "app.web.routes"):
         monkeypatch.setattr(f"{mod}.now_utc", lambda: fc.now, raising=False)
     return fc

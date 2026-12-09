@@ -12,7 +12,7 @@ from app.db.models import User
 from app.deps import GameContext, _bearer, game_ctx, game_title_headers, get_db, parent_any, parent_user
 from app.errors import ApiError, invalid, unauthorized
 from app import config
-from app.services import appearance, auth, family, notifications, plays, registrations, releases, rules as rules_svc, summary, wallet
+from app.services import appearance, auth, family, notifications, plays, practice, registrations, releases, rules as rules_svc, summary, wallet
 
 from . import schemas as s
 
@@ -94,6 +94,12 @@ def my_appearance(db: Session = Depends(get_db), ctx: GameContext = Depends(game
     body = appearance.payload(db, ctx.reg.user_id)
     db.commit()  # 初回は既定値を作る
     return body
+
+
+@router.get("/players/me/practice", response_model=s.PracticeResponse, responses=ERR, tags=["game"])
+def my_practice(db: Session = Depends(get_db), ctx: GameContext = Depends(game_ctx)):
+    """苦手な問題と、チャレンジに混ぜる数（docs/06 1.3）。ゲームは同期のたびに取得する。"""
+    return practice.payload(db, ctx.reg.user_id, ctx.title.game_title_id)
 
 
 @router.get("/players/me/drawing", tags=["game"],

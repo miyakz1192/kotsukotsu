@@ -295,3 +295,14 @@ class AppearanceResponse(BaseModel):
     drawing_sha256: str | None = Field(description="本人の絵の SHA-256。変わったときだけ GET /players/me/drawing で取り直す")
     praise: list[PraiseItem] = Field(description="遊び終わったときの褒め言葉（有効なものだけ）")
     updated_at: datetime
+
+
+class WeakQuestionItem(BaseModel):
+    a: int
+    b: int
+
+
+class PracticeResponse(BaseModel):
+    weak_mix: int = Field(description="チャレンジ9題に混ぜる苦手な問題の数（0〜9、既定 2）")
+    weak: list[WeakQuestionItem] = Field(description="苦手な問題（直近5回にまちがいがある問題、苦手な順に最大10問）")
+    settings_updated_at: datetime | None = Field(description="混ぜる数を最後に変えた時刻（未設定なら null）")

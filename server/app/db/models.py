@@ -167,6 +167,15 @@ class ChildAppearance(Base):
     updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.user_id"))
 
 
+class ChildPracticeSettings(Base):
+    """チャレンジの出題の設定（docs/06 1.3、REQ-GAME-26）。子供1人に1行。行がなければ既定値。"""
+    __tablename__ = "child_practice_settings"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"), primary_key=True)
+    weak_mix: Mapped[int] = mapped_column(Integer, default=2)  # チャレンジ9題に混ぜる苦手な問題の数（0〜9）
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_by: Mapped[str | None] = mapped_column(ForeignKey("users.user_id"))
+
+
 class PraiseMessage(Base):
     """遊び終わったときの褒め言葉（docs/06 1.9）。"""
     __tablename__ = "praise_messages"

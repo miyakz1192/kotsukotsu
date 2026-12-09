@@ -5,8 +5,13 @@
 <table><tr><th>段</th><th class="num">回答</th><th class="num">正解率</th></tr>
 {% for dan, v in dan_stat %}<tr><td>{{ dan }}のだん</td><td class="num">{{ v[0] }}</td><td class="num">{{ (v[1]*100/v[0])|round(1) }}%</td></tr>{% else %}<tr><td colspan="3" class="mut">まだありません</td></tr>{% endfor %}</table></div>
 <div class="card"><h2 style="margin-top:0">苦手な問題</h2>
-<table><tr><th>問題</th><th class="num">回答</th><th class="num">正解率</th></tr>
-{% for k, v in weak %}<tr><td>{{ k[0] }} × {{ k[1] }}</td><td class="num">{{ v[0] }}</td><td class="num">{{ (v[1]*100/v[0])|round(0)|int }}%</td></tr>{% else %}<tr><td colspan="3" class="mut">まだありません</td></tr>{% endfor %}</table></div></div>
+<p class="mut">問題ごとに直近{{ weak_window }}回の回答を見て、まちがいがある問題です（{{ weak_window }}回つづけて正解すると外れます）。</p>
+<table><tr><th>問題</th><th class="num">直近のまちがい</th><th class="num">全期間の正解率</th></tr>
+{% for w in weak %}<tr><td>{{ w.a }} × {{ w.b }}</td><td class="num">{{ w.recent_wrong }}/{{ w.recent_n }}</td><td class="num">{{ (w.total_correct*100/w.total_n)|round(0)|int }}%（{{ w.total_n }}回）</td></tr>{% else %}<tr><td colspan="3" class="mut">まだありません</td></tr>{% endfor %}</table>
+<form method="post" action="/children/{{ child.user_id }}/practice" class="inline" style="margin-top:.8em">
+<label>チャレンジ9題に まぜる数 <input type="number" name="weak_mix" min="0" max="{{ max_weak_mix }}" value="{{ weak_mix }}" style="width:4em"> 題</label>
+<button class="sub">保存</button></form>
+<p class="mut">苦手な問題がこれより少ないときは、ある分だけ混ぜます。設定は、子供の端末が次に家のWi-Fiにつながったときに届きます。</p></div></div>
 <h2>プレイ一覧</h2><form method="get" class="inline"><input type="date" name="d_from" value="{{ d_from }}"> 〜 <input type="date" name="d_to" value="{{ d_to }}"><button class="sub">絞り込み</button></form>
 <table><tr><th>プレイ日</th><th>モード</th><th class="num">正解</th><th>端末時刻とのずれ</th><th>状態</th></tr>
 {% for r in rows %}{% set p = r.p %}<tr><td>{{ p.play_date }}<div class="mut">受信 {{ p.received_at|jst }}</div></td>

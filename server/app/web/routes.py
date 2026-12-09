@@ -21,7 +21,7 @@ from app.clock import TOKYO, now_utc, to_tokyo_date, today_tokyo
 from app.db.models import Answer, GameTitle, User
 from app.deps import get_db
 from app.errors import ApiError
-from app.services import appearance as look, auth, family, notifications as notif, plays, registrations, releases, rules as rules_svc, stats, summary, wallet
+from app.services import appearance as look, auth, family, notifications as notif, plays, practice, registrations, releases, rules as rules_svc, stats, summary, wallet
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
@@ -250,18 +250,31 @@ def plays_page(request: Request, child_id: str, d_from: str | None = None, d_to:
         # 端末時刻とサーバ時刻のずれ（REQ-WEB-08）
         skew = (p.ended_at_device - p.received_at).total_seconds() if p.was_offline else None
         rows.append({"p": p, "skew": skew, "answers": plays.answers_of(db, p.play_id)})
-    # 段ごとの正解率・苦手な問題（全期間、over_cap除く）
+    # 段ごとの正解率（全期間、over_cap除く）
     dan_stat: dict[int, list[int]] = defaultdict(lambda: [0, 0])
-    q_stat: dict[tuple[int, int], list[int]] = defaultdict(lambda: [0, 0])
     for a in db.scalars(select(Answer).where(Answer.user_id == child_id, Answer.over_cap.is_(False))):
         dan_stat[a.a][0] += 1
         dan_stat[a.a][1] += a.is_correct
-        q_stat[(a.a, a.b)][0] += 1
-        q_stat[(a.a, a.b)][1] += a.is_correct
-    weak = sorted(((k, v) for k, v in q_stat.items() if v[0] >= 2 and v[1] < v[0]),
-                  key=lambda kv: (kv[1][1] / kv[1][0], -kv[1][0]))[:10]
+    # 苦手な問題（直近の成績で判定。九九のチャレンジに混ぜる一覧と同じ、REQ-WEB-11）
+    weak = practice.weak_questions(db, child_id)
     return render(request, "plays.html", user, child=child, rows=rows, dan_stat=sorted(dan_stat.items()), weak=weak,
+                  weak_window=practice.WINDOW, weak_mix=practice.weak_mix(db, child_id), max_weak_mix=practice.MAX_WEAK_MIX,
                   d_from=d_from or "", d_to=d_to or "", accuracy=stats.cumulative_accuracy(db, child_id))
+
+
+@router.post("/children/{child_id}/practice")
+def practice_submit(child_id: str, weak_mix: str = Form(), user: User = Depends(admin), db: Session = Depends(get_db)):
+    child = _child_or_redirect(db, user, child_id)
+    if not child:
+        return redirect("/", err="子供が見つかりません")
+    url = f"/children/{child_id}/plays"
+    try:
+        practice.save_weak_mix(db, child, user.user_id, int(weak_mix) if weak_mix.strip().lstrip("-").isdigit() else -1)
+    except ApiError as e:
+        db.rollback()
+        return redirect(url, err=e.message)
+    db.commit()
+    return redirect(url, msg="保存しました。子供の端末が次に家のWi-Fiにつながったときに届きます")
 
 
 # ---------- お財布 ----------
